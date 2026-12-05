@@ -33,17 +33,27 @@ export const createDocGia = async (req, res) => {
 export const updateDocGia = async (req, res) => {
     try {
         const { maDocGia } = req.params;
+        const duLieuCapNhat = { ...req.body };
+
+        // Nếu có nhập mật khẩu mới thì mã hóa bằng bcrypt, ngược lại xóa trường Password để không ghi đè rỗng
+        if (duLieuCapNhat.Password && duLieuCapNhat.Password.trim() !== '') {
+            const salt = await bcrypt.genSalt(10);
+            duLieuCapNhat.Password = await bcrypt.hash(duLieuCapNhat.Password, salt);
+        } else {
+            delete duLieuCapNhat.Password;
+        }
+
         const docGiaCapNhat = await DocGia.findOneAndUpdate(
             { MaDocGia: maDocGia },
-            req.body,
+            duLieuCapNhat,
             { new: true, runValidators: true }
-        );
+        ).select('-Password');
 
         if (!docGiaCapNhat) {
             return res.status(404).json({ message: 'Không tìm thấy độc giả!' });
         }
 
-        res.status(200).json({ message: 'Cập nhật độc giả thành công!', data: docGiaCapNhat });
+        res.status(200).json({ message: 'Cập nhật thông tin thành công!', data: docGiaCapNhat });
     } catch (error) {
         res.status(500).json({ message: 'Lỗi cập nhật: ' + error.message });
     }

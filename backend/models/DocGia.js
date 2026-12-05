@@ -7,7 +7,8 @@ const docGiaSchema = new mongoose.Schema({
     NgaySinh: { type: Date, required: true },
     Phai: { type: String, enum: ['Nam', 'Nữ', 'Khác'], required: true },
     DiaChi: { type: String, required: true },
-    DienThoai: { type: String, required: true }
+    DienThoai: { type: String, required: true },
+    Password: { type: String, default: '123' }
 }, { timestamps: true });
 
 export default mongoose.model('DocGia', docGiaSchema);

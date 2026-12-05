@@ -1,5 +1,6 @@
 import NhanVien from '../models/NhanVien.js';
 import bcrypt from 'bcryptjs';
+import TheoDoiMuonSach from '../models/TheoDoiMuonSach.js';
 
 export const getAllNhanVien = async (req, res) => {
     try {
@@ -70,3 +71,58 @@ export const loginNhanVien = async (req, res) => {
         res.status(500).json({ message: 'Lỗi đăng nhập: ' + error.message });
     }
 };
+
+// 4. Cập nhật thông tin Nhân viên (PUT)
+export const updateNhanVien = async (req, res) => {
+    try {
+        const { msnv } = req.params;
+        const { HoTenNV, Password, ChucVu, DiaChi, SoDienThoai } = req.body;
+
+        const duLieuCapNhat = { HoTenNV, ChucVu, DiaChi, SoDienThoai };
+
+        // Nếu người dùng có nhập mật khẩu mới thì mới mã hóa và cập nhật, bỏ trống thì giữ nguyên mật khẩu cũ
+        if (Password && Password.trim() !== '') {
+            const salt = await bcrypt.genSalt(10);
+            duLieuCapNhat.Password = await bcrypt.hash(Password, salt);
+        }
+
+        const nvCapNhat = await NhanVien.findOneAndUpdate(
+            { MSNV: msnv },
+            duLieuCapNhat,
+            { new: true, runValidators: true }
+        ).select('-Password');
+
+        if (!nvCapNhat) {
+            return res.status(404).json({ message: 'Không tìm thấy nhân viên!' });
+        }
+
+        res.status(200).json({ message: 'Cập nhật nhân viên thành công!', data: nvCapNhat });
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi cập nhật nhân viên: ' + error.message });
+    }
+};
+
+// 5. Xóa Nhân viên (DELETE)
+export const deleteNhanVien = async (req, res) => {
+    try {
+        const { msnv } = req.params;
+
+        // Chặn xóa nhân viên đã từng lập phiếu mượn để bảo toàn lịch sử dữ liệu
+        const coPhieuMuon = await TheoDoiMuonSach.findOne({ MSNV: msnv });
+        if (coPhieuMuon) {
+            return res.status(400).json({
+                message: 'Không thể xóa! Nhân viên này đã từng lập phiếu mượn sách trong hệ thống.'
+            });
+        }
+
+        const nvDaXoa = await NhanVien.findOneAndDelete({ MSNV: msnv });
+        if (!nvDaXoa) {
+            return res.status(404).json({ message: 'Không tìm thấy nhân viên để xóa!' });
+        }
+
+        res.status(200).json({ message: 'Đã xóa nhân viên thành công!' });
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi xóa nhân viên: ' + error.message });
+    }
+};
+

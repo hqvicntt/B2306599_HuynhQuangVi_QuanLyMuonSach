@@ -28,6 +28,10 @@
             <button @click="logout" class="btn btn-sm btn-outline-light">Đăng xuất</button>
           </div>
         </div>
+        <div v-if="docGia" class="d-flex align-items-center text-white ms-auto">
+          <span class="me-3">Cổng Độc Giả | Xin chào, <strong>{{ docGia.HoLot }} {{ docGia.Ten }}</strong> ({{ docGia.MaDocGia }})</span>
+          <button @click="logout" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+        </div>
       </div>
     </nav>
 
@@ -44,14 +48,20 @@ import { useRouter } from 'vue-router';
 const router = useRouter();
 const nhanVien = ref(null);
 
+const docGia = ref(null);
+
 const loadUser = () => {
-  const data = localStorage.getItem('nhanVien');
-  nhanVien.value = data ? JSON.parse(data) : null;
+  const nvData = localStorage.getItem('nhanVien');
+  const dgData = localStorage.getItem('docGia');
+  nhanVien.value = nvData ? JSON.parse(nvData) : null;
+  docGia.value = dgData ? JSON.parse(dgData) : null;
 };
 
 const logout = () => {
   localStorage.removeItem('nhanVien');
+  localStorage.removeItem('docGia');
   nhanVien.value = null;
+  docGia.value = null;
   router.push('/login');
 };
 

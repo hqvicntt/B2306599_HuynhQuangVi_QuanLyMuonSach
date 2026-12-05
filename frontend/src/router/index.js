@@ -5,6 +5,8 @@ import NhaXuatBanView from '../views/NhaXuatBanView.vue';
 import DocGiaView from '../views/DocGiaView.vue';
 import MuonSachView from '../views/MuonSachView.vue';
 import DashboardView from '../views/DashboardView.vue';
+import NhanVienView from '../views/NhanVienView.vue';
+import UserView from '../views/UserView.vue';
 
 const routes = [
     { path: '/', redirect: '/dashboard' },
@@ -13,7 +15,9 @@ const routes = [
     { path: '/sach', component: SachView, meta: { requiresAuth: true } },
     { path: '/nxb', component: NhaXuatBanView, meta: { requiresAuth: true } },
     { path: '/docgia', component: DocGiaView, meta: { requiresAuth: true } },
-    { path: '/muonsach', component: MuonSachView, meta: { requiresAuth: true } }
+    { path: '/muonsach', component: MuonSachView, meta: { requiresAuth: true } },
+    { path: '/nhanvien', component: NhanVienView, meta: { requiresAuth: true } },
+    { path: '/user', component: UserView, meta: { role: 'docgia' } }
 ];
 
 const router = createRouter({
@@ -23,7 +27,11 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
     const nhanVien = localStorage.getItem('nhanVien');
-    if (to.meta.requiresAuth && !nhanVien) {
+    const docGia = localStorage.getItem('docGia');
+
+    if (to.meta.role === 'nhanvien' && !nhanVien) {
+        next('/login');
+    } else if (to.meta.role === 'docgia' && !docGia) {
         next('/login');
     } else {
         next();

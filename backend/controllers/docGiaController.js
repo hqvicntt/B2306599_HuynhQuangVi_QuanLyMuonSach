@@ -1,5 +1,6 @@
 import DocGia from '../models/DocGia.js';
 import TheoDoiMuonSach from '../models/TheoDoiMuonSach.js';
+import bcrypt from 'bcryptjs';
 
 export const getAllDocGia = async (req, res) => {
     try {
@@ -68,3 +69,37 @@ export const deleteDocGia = async (req, res) => {
         res.status(500).json({ message: 'Lỗi xóa độc giả: ' + error.message });
     }
 };
+
+// 5. Đăng nhập dành cho Độc giả (POST)
+export const loginDocGia = async (req, res) => {
+    try {
+        const { MaDocGia, Password } = req.body;
+        const docGia = await DocGia.findOne({ MaDocGia });
+        if (!docGia) {
+            return res.status(404).json({ message: 'Mã độc giả không tồn tại!' });
+        }
+
+        // Hỗ trợ cả mật khẩu đã mã hóa bcrypt lẫn mật khẩu mặc định '123' của dữ liệu cũ
+        const isMatch = docGia.Password.startsWith('$2')
+            ? await bcrypt.compare(Password, docGia.Password)
+            : docGia.Password === Password;
+
+        if (!isMatch) {
+            return res.status(401).json({ message: 'Mật khẩu không chính xác!' });
+        }
+
+        res.status(200).json({
+            message: 'Đăng nhập thành công!',
+            docGia: {
+                MaDocGia: docGia.MaDocGia,
+                HoLot: docGia.HoLot,
+                Ten: docGia.Ten,
+                DiaChi: docGia.DiaChi,
+                DienThoai: docGia.DienThoai
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi đăng nhập: ' + error.message });
+    }
+};
+

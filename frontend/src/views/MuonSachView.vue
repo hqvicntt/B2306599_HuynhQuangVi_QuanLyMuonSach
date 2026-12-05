@@ -79,7 +79,13 @@
             <td>{{ formatDateTime(phieu.NgayMuon) }}</td>
             <td>{{ phieu.NgayTra ? formatDateTime(phieu.NgayTra) : '---' }}</td>
             <td>
-              <span v-if="phieu.NgayTra && isTraTre(phieu.NgayMuon, phieu.NgayTra)" class="badge bg-secondary">
+              <span v-if="phieu.TinhTrang === 'Mất/Rách - Chưa đền'" class="badge bg-dark">
+                Mất/Rách - Chưa đền
+              </span>
+              <span v-else-if="phieu.TinhTrang === 'Đã đền bù'" class="badge bg-info text-dark">
+                Đã đền bù
+              </span>
+              <span v-else-if="phieu.NgayTra && isTraTre(phieu.NgayMuon, phieu.NgayTra)" class="badge bg-secondary">
                 Đã trả (Trễ {{ tinhSoNgayTre(phieu.NgayMuon, phieu.NgayTra) }} ngày)
               </span>
               <span v-else-if="phieu.NgayTra" class="badge bg-success">Đã trả đúng hạn</span>
@@ -89,8 +95,14 @@
               <span v-else class="badge bg-warning text-dark">Đang mượn</span>
             </td>
             <td class="text-center">
-              <button v-if="!phieu.NgayTra" @click="xacNhanTraSach(phieu._id)" class="btn btn-sm btn-success me-2">
-                Trả Sách
+              <!-- Nếu đang mượn bình thường: hiện nút Trả Sách và nút Báo Mất/Rách -->
+              <template v-if="!phieu.NgayTra && phieu.TinhTrang !== 'Mất/Rách - Chưa đền'">
+                <button @click="xacNhanTraSach(phieu._id)" class="btn btn-sm btn-success me-1">Trả Sách</button>
+                <button @click="xuLyMatSach(phieu._id)" class="btn btn-sm btn-dark me-1">Mất/Rách</button>
+              </template>
+              <!-- Nếu đã báo mất/rách: hiện nút Xác nhận Đền Bù -->
+              <button v-if="phieu.TinhTrang === 'Mất/Rách - Chưa đền'" @click="xuLyDenBu(phieu._id)" class="btn btn-sm btn-info me-1">
+                Đã Đền Bù
               </button>
               <button @click="xoaPhieu(phieu._id)" class="btn btn-sm btn-danger">Xóa</button>
             </td>
@@ -229,6 +241,28 @@ const xoaPhieu = async (id) => {
     loadAllData();
   } catch (error) {
     alert('Lỗi xóa phiếu mượn!');
+  }
+};
+
+const xuLyMatSach = async (id) => {
+  if (!confirm('Xác nhận độc giả làm Mất/Rách sách này? (Sẽ khóa quyền mượn cho đến khi đền bù)')) return;
+  try {
+    await api.put(`/muonsach/mat-sach/${id}`);
+    alert('Đã ghi nhận mất/rách sách!');
+    loadAllData();
+  } catch (error) {
+    alert(error.response?.data?.message || 'Lỗi xử lý!');
+  }
+};
+
+const xuLyDenBu = async (id) => {
+  if (!confirm('Xác nhận độc giả đã hoàn tất đền bù sách?')) return;
+  try {
+    await api.put(`/muonsach/den-bu/${id}`);
+    alert('Đã xác nhận đền bù và mở khóa quyền mượn!');
+    loadAllData();
+  } catch (error) {
+    alert(error.response?.data?.message || 'Lỗi xử lý!');
   }
 };
 

@@ -46,6 +46,11 @@ export const muonSach = async (req, res) => {
 
         for (const phieu of lichSuMuon) {
             const ngayMuon = new Date(phieu.NgayMuon);
+            if (phieu.TinhTrang === 'Mất/Rách - Chưa đền') {
+                return res.status(400).json({
+                    message: `Độc giả đã làm mất/rách sách (${phieu.MaSach}) và chưa đền bù. Không thể mượn thêm sách!`
+                });
+            }
 
             // Trường hợp 1: Độc giả đang giữ một cuốn sách khác bị quá hạn chưa trả
             if (phieu.NgayTra === null) {
@@ -169,3 +174,46 @@ export const deleteMuonSach = async (req, res) => {
         res.status(500).json({ message: 'Lỗi xóa phiếu mượn: ' + error.message });
     }
 };
+
+// 5. Đánh dấu độc giả làm Mất / Rách sách (PUT /api/muonsach/mat-sach/:id)
+export const baoMatSach = async (req, res) => {
+    try {
+        const phieu = await TheoDoiMuonSach.findById(req.params.id);
+        if (!phieu || phieu.NgayTra !== null) {
+            return res.status(400).json({ message: 'Phiếu mượn không hợp lệ!' });
+        }
+
+        // Cập nhật trạng thái vi phạm (KHÔNG cộng lại sách vào kho vì sách đã mất/hỏng)
+        phieu.TinhTrang = 'Mất/Rách - Chưa đền';
+        await phieu.save();
+
+        res.status(200).json({ message: 'Đã ghi nhận vi phạm mất/rách sách và khóa quyền mượn của độc giả!' });
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi xử lý: ' + error.message });
+    }
+};
+
+// 6. Xác nhận Độc giả đã đền bù sách (PUT /api/muonsach/den-bu/:id)
+export const xacNhanDenBu = async (req, res) => {
+    try {
+        const phieu = await TheoDoiMuonSach.findById(req.params.id);
+        if (!phieu) return res.status(404).json({ message: 'Không tìm thấy phiếu!' });
+
+        // Đóng phiếu mượn và mở khóa quyền mượn cho độc giả
+        phieu.TinhTrang = 'Đã đền bù';
+        phieu.NgayTra = new Date();
+        await phieu.save();
+
+        // Cộng lại 1 quyển vào kho (giả định độc giả đền bằng sách mới hoặc tiền mua sách mới)
+        const sach = await Sach.findOne({ MaSach: phieu.MaSach });
+        if (sach) {
+            sach.SoQuyen += 1;
+            await sach.save();
+        }
+
+        res.status(200).json({ message: 'Đã xác nhận đền bù và mở khóa quyền mượn cho độc giả!' });
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi xử lý: ' + error.message });
+    }
+};
+
